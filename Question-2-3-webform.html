@@ -1,136 +1,192 @@
 <!DOCTYPE html>
 <html lang="en">
-    <head>
-        <title>Form validation with messages on top: Code example - Accessibility Developer Guide example</title>
-        <meta charset="utf-8">
-        <style>.control, fieldset {
+
+<head>
+  <title>Form validation with messages on top: Code example - Accessibility
+    Developer Guide example</title>
+  <meta charset="utf-8">
+  <style>
+    .control,
+    fieldset {
       margin: 6px 0;
     }
-    
+
     label {
       display: inline-block;
       width: 120px;
       vertical-align: top;
     }
-    
-    input + label {
+
+    input+label {
       width: auto;
     }
-    
-    .error, .required {
+
+    .error,
+    .required {
       color: red;
     }
-    
+
     fieldset ul {
       margin: 0;
-    }</style>
-    </head>
-    <body>
-        <h1>Feedback form</h1>
-    <form>
-        <div class="control">
-          <label>Full name <span class="required">*</span></label><input id="name" name="name" type="text" />
-        </div>
-        <div class="control">
-          <label>Biography</label><textarea id="biography" name="biography" type="text"></textarea>
-          <span>Include examples on your skills in JavaScript.</span>
-        </div>
-        
-          <div>Gender</div>
-          <div class="control">
-            <input id="gender_male" name="gender" type="radio" value="male" /><label>Male</label>
-          </div>
-          <div class="control">
-            <input id="gender_female" name="gender" type="radio" value="female" /><label>Female</label>
-          </div>
-        
-        <div class="control">
-          <input id="accept_agbs" name="accept_agbs" type="checkbox" value="1" /><label>I accept the terms and conditions</label>
-        </div>
-        <div class="control">
-          <input name="validate" type="hidden" value="1" /><input type="submit" value="Register" />
-        </div>
-      </form>
-      
-          <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.3.1/jquery.min.js" integrity="sha256-FgpCb/KJQlLNfOu91ta32o/NMZxltwRo8QtmkMRdAu8=" crossorigin="anonymous"></script>
-          <script>"use strict";
-      
-      ;
-      (function () {
-        var validateInput;
-      
-        $.urlParam = function (name) {
-          var results;
-          results = new RegExp('[?&]' + name + '=([^&#]*)').exec(window.location.href);
-      
-          if (results === null) {
-            return null;
+    }
+
+    /* FIXED: Added text area sizing */
+    #biography {
+      height: 5rem;
+      width: 15rem;
+    }
+
+    /* FIXED: allowed for larger area for error messages */
+    .errlbl {
+      display: inline-block;
+      width: 350px;
+      vertical-align: top;
+    }
+  </style>
+</head>
+
+<!--  -->
+
+<body>
+  <h1>Feedback form</h1>
+  <form>
+    <div class="control">
+      <!-- FIXED: added aria-hidden to the asterisk to prevent the screen reader from picking it up -->
+      <label aria-required="true" id="name-label">Full name<span class="required"
+          aria-hidden="true">*</span></label>
+      <!-- FIXED: actually enforces the name field to be required by adding the required property -->
+      <input id="name" name="name" type="text" required aria-labelledby="name-label"/>
+    </div>
+    <div class="control">
+      <label for="biography" id="biography-label">Biography</label>
+      <!-- FIXED: moved "Include examples on your skills in JavaScript."
+       into placeholder and aria-placeholder properties -->
+      <textarea id="biography" name="biography" type="text"
+        aria-placeholder="Include examples on your skills in JavaScript."
+        placeholder="Include examples on your skills in JavaScript."
+        aria-labelledby="biography-label"></textarea>
+    </div>
+
+    <div class="control">
+      <div>Gender</div>
+      <br>
+      <input id="gender_male" name="gender" type="radio" value="male" aria-labelledby="male"/>
+      <!-- FIXED: tied the label to the input using for and aria-labelledby -->
+      <label for="gender_male" id="male">Male</label>
+      <br>
+    <!-- </div>
+    <div class="control"> -->
+      <input id="gender_female" name="gender" type="radio" value="female" aria-labelledby="female"/>
+      <!-- FIXED: tied the label to the input using for and aria-labelledby -->
+      <label for="gender_female" id="female">Female</label>
+    </div>
+
+    <div class="control">
+      <input id="accept_agbs" name="accept_agbs" type="checkbox"
+        value="1" /><label for="accept_agbs" aria-labelledby="accept_agbs">I
+        accept the terms and conditions</label>
+    </div>
+    <div class="control">
+      <input name="validate" type="hidden" value="1" /><input type="submit"
+        value="Register" />
+    </div>
+  </form>
+
+  <script
+    src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.3.1/jquery.min.js"
+    integrity="sha256-FgpCb/KJQlLNfOu91ta32o/NMZxltwRo8QtmkMRdAu8="
+    crossorigin="anonymous"></script>
+  <script>"use strict";
+
+    ;
+    (function () {
+      var validateInput;
+
+      $.urlParam = function (name) {
+        var results;
+        results = new RegExp('[?&]' + name + '=([^&#]*)').exec(window.location.href);
+
+        if (results === null) {
+          return null;
+        } else {
+          return decodeURI(results[1]) || null;
+        }
+      };
+
+      validateInput = function validateInput(input, message) {
+        var $elementToDescribe, $error, $errorContainer, $fieldset, $input, $referencedElement, value;
+        $input = $('[name="' + input + '"]');
+
+        if ((value = $.urlParam(input)) === null) {
+          if ($('fieldset.errors').length === 0) {
+            // FIXED: added role alert to notify the screen reader that there are issues with the form
+            // It also auto focuses, reads off all of the errors 
+            // as well and sets focus to the first error link
+            $('form').prepend('<fieldset class="errors" role="alert"><legend>Errors</legend><ul></ul></fieldset>');
+          }
+
+          $referencedElement = null;
+          $elementToDescribe = null;
+          $errorContainer = $('fieldset.errors ul');
+
+          if ($input.is(':radio')) {
+            $fieldset = $input.closest('fieldset');
+            $elementToDescribe = $fieldset;
+            $referencedElement = $input.filter(':first');
           } else {
-            return decodeURI(results[1]) || null;
+            $elementToDescribe = $input;
+            $referencedElement = $input;
           }
-        };
-      
-        validateInput = function validateInput(input, message) {
-          var $elementToDescribe, $error, $errorContainer, $fieldset, $input, $referencedElement, value;
-          $input = $('[name="' + input + '"]');
-      
-          if ((value = $.urlParam(input)) === null) {
-            if ($('fieldset.errors').length === 0) {
-              $('form').prepend('<fieldset class="errors"><legend>Errors</legend><ul></ul></fieldset>');
-            }
-      
-            $referencedElement = null;
-            $elementToDescribe = null;
-            $errorContainer = $('fieldset.errors ul');
-      
-            if ($input.is(':radio')) {
-              $fieldset = $input.closest('fieldset');
-              $elementToDescribe = $fieldset;
-              $referencedElement = $input.filter(':first');
-            } else {
-              $elementToDescribe = $input;
-              $referencedElement = $input;
-            }
-      // R.G. hint: fix next line ;)
-            $error = $('<a>' + message + '</a>');
-            $error.click(function (e) {
-              // If we rely on the link's href pointing to the input's ID, it doesn't trigger forms mode in screen readers
-              $referencedElement.focus();
-              return e.preventDefault();
-            });
-            $elementToDescribe.attr('aria-describedby', input + '_description');
-            $errorContainer.append('<li>').find('li:last').append($error);
-      
-            if ($(':not(form):focus').length === 0) {
-              // See https://stackoverflow.com/questions/46134247/jquery-setting-focus-doesnt-work-in-ie11/
-            
-            }
+          // R.G. hint: fix next line ;)
+          // FIXED: Added href to anchor tag to ensure error messaged behaved like links
+          $error = $('<a href="#' + input + '">' + message + '</a>');
+          $error.click(function (e) {
+            // If we rely on the link's href pointing to the input's ID, it doesn't trigger forms mode in screen readers
+            $referencedElement.focus();
+            return e.preventDefault();
+          });
+          $elementToDescribe.attr('aria-describedby', input + '_description');
+          $errorContainer.append('<li>').find('li:last').append($error);
+
+          if ($(':not(form):focus').length === 0) {
+            // See https://stackoverflow.com/questions/46134247/jquery-setting-focus-doesnt-work-in-ie11/
+            // FIXED: creates an error message above the input element(s) that failed validation
+             var item = $referencedElement[0]
+             var newLabel = document.createElement("label")
+             newLabel.setAttribute("class", "errlbl error")
+
+            newLabel.textContent = message
+            $input.parent().before(newLabel)
+          }
+        } else {
+          if ($input.is(':checkbox')) {
+            $input.attr('checked', true);
+          }
+
+          if ($input.is(':radio')) {
+            return $input.filter('[value="' + value + '"]').attr('checked', true);
           } else {
-            if ($input.is(':checkbox')) {
-              $input.attr('checked', true);
-            }
-      
-            if ($input.is(':radio')) {
-              return $input.filter('[value="' + value + '"]').attr('checked', true);
-            } else {
-              return $input.val(value);
-            }
+            return $input.val(value);
           }
-        };
-      
-        $(document).ready(function () {
-          if ($.urlParam('validate')) {
-            validateInput('name', 'Please enter your name!');
-            validateInput('biography', 'Please tell us something about your history!');
-            validateInput('gender', 'Please tell us your gender!');
-            validateInput('accept_agbs', 'You must accept our terms and conditions!');
-      
-            if ($('.error').length === 0) {
-              return alert('All inputs are valid.');
-            }
+        }
+      };
+
+      $(document).ready(function () {
+        if ($.urlParam('validate')) {
+          validateInput('name', 'Please enter your name!');
+          validateInput('biography', 'Please tell us something about your history!');
+          validateInput('gender', 'Please tell us your gender!');
+          validateInput('accept_agbs', 'You must accept our terms and conditions!');
+
+          // FIXED: .error was not created. ".errors" is what is created in:
+          // $('form').prepend('<fieldset class="errors"><legend>Errors</legend><ul></ul></fieldset>');
+          if ($('.errors').length === 0) {
+            return alert('All inputs are valid.');
           }
-        });
-      }).call(void 0);</script>
-                
-        </body>
-      </html>
+        }
+      });
+    }).call(void 0);</script>
+
+</body>
+
+</html>
